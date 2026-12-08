@@ -3,7 +3,7 @@ uvicorn[standard]
 pandas
 python-dotenv
 python-multipart
-mistralai==0.4.2
+mistralai==3.11.0
 pydantic-settings
 matplotlib
 pytest

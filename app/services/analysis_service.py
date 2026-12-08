@@ -1,5 +1,6 @@
 import re
-from mistralai.client import MistralClient
+from mistralai.client import Mistral
+from mistralai.client.models import SystemMessage, UserMessage
 from app.core.config import settings
 
 class AnalysisService:
@@ -11,9 +12,9 @@ class AnalysisService:
         Initializes the Mistral AI client.
         """
         try:
-            self.client = MistralClient(api_key=settings.MISTRAL_API_KEY)
+            self.client = Mistral(api_key=settings.MISTRAL_API_KEY)
         except Exception as e:
-            print(f"Error initializing MistralClient: {e}")
+            print(f"Error initializing Mistral client: {e}")
             self.client = None
 
     def _is_valid_code(self, code: str) -> bool:
@@ -52,17 +53,22 @@ The DataFrame is available in a variable named `df`.
 {schema_str}
 """
         messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": question}
+            SystemMessage(content=system_prompt),
+            UserMessage(content=question),
         ]
 
         try:
-            chat_response = self.client.chat(
+            chat_response = self.client.chat.complete(
                 model="mistral-large-latest",
                 messages=messages,
             )
             
-            raw_content = chat_response.choices[0].message.content.strip()
+            message = chat_response.choices[0].message if chat_response and chat_response.choices else None
+            content = message.content if message else None
+            if not isinstance(content, str):
+                # Not text: surfaces as RuntimeError below, as a None content did before.
+                raise TypeError("Mistral AI returned no text content.")
+            raw_content = content.strip()
             code_match = re.search(r"```python\n(.*?)\n```", raw_content, re.DOTALL)
             
             generated_code = ""
